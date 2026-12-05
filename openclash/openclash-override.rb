@@ -110,6 +110,15 @@ groups << {
 ai_def = region_lists.key?('新加坡 · 自动') ? '新加坡 · 自动' : '默认代理'
 %w[Gemini OpenAI Claude].each { |g| groups << make_service_group.call(g, ai_def) }
 %w[YouTube TikTok Telegram Netflix Spotify 游戏网络].each { |g| groups << make_service_group.call(g, '默认代理') }
+
+my_nodes = names.select { |n| n.match?(/马来西亚|MY/i) }
+ph_nodes = names.select { |n| n.match?(/菲律宾|PH/i) }
+th_nodes = names.select { |n| n.match?(/泰国|TH/i) }
+dcard_extra = (my_nodes + ph_nodes + th_nodes).uniq
+dcard_def = dcard_extra.first || (region_lists.key?('台湾 · 自动') ? '台湾 · 自动' : '默认代理')
+dcard_members = ([dcard_def] + dcard_extra + auto_groups + names + ['DIRECT']).uniq
+groups << { 'name' => 'Dcard', 'type' => 'select', 'proxies' => dcard_members }
+
 tw_def = region_lists.key?('台湾 · 自动') ? '台湾 · 自动' : '默认代理'
 groups << make_service_group.call('台湾服务', tw_def)
 
@@ -127,6 +136,7 @@ rule_providers = {}
   'custom-direct' => 'direct.yaml',
   'custom-reject' => 'reject.yaml',
   'custom-ai-gemini' => 'ai-gemini.yaml',
+  'dcard' => 'dcard.yaml',
   'taiwan' => 'taiwan.yaml',
   'custom-proxy' => 'proxy.yaml'
 }.each do |pname, fname|
@@ -171,8 +181,9 @@ service_rules = [
   'GEOSITE,playstation,游戏网络',
   'GEOSITE,nintendo,游戏网络',
   'GEOSITE,xbox,游戏网络',
+  'RULE-SET,dcard,Dcard',
+  'GEOSITE,dcard,Dcard',
   'RULE-SET,taiwan,台湾服务',
-  'GEOSITE,dcard,台湾服务',
   'GEOSITE,bahamut,台湾服务',
   'GEOSITE,kktv,台湾服务',
   'GEOSITE,mobile01,台湾服务',

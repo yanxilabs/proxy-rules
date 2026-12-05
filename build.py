@@ -14,7 +14,7 @@ SRC_DIR = ROOT / 'src'
 CLASH_DIR = ROOT / 'clash'
 SR_DIR = ROOT / 'shadowrocket'
 
-PROVIDERS = ('direct', 'reject', 'ai-gemini', 'taiwan', 'proxy')
+PROVIDERS = ('direct', 'reject', 'ai-gemini', 'dcard', 'taiwan', 'proxy')
 VALID_PREFIXES = ('DOMAIN,', 'DOMAIN-SUFFIX,', 'DOMAIN-KEYWORD,', 'IP-CIDR,', 'IP-CIDR6,')
 
 # 使用分段拼接，避免脚本自身被秘密扫描器误判
@@ -109,6 +109,7 @@ def emit_sr_unified_conf() -> str:
         f'台湾 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=台湾|TW',
         f'韩国 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=韩国|KR',
         f'智能最优 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter={info_excl}',
+        f'Dcard · 节点 = fallback,url={test_url},interval=180,timeout=5,policy-regex-filter=马来西亚|菲律宾|泰国|MY|PH|TH',
         '默认代理 = select,新加坡 · 自动,新加坡 · 容灾,香港 · 自动,日本 · 自动,美国 · 自动,台湾 · 自动,韩国 · 自动,智能最优,手动节点,DIRECT',
         svc_group('Gemini', '新加坡 · 自动'),
         svc_group('OpenAI', '新加坡 · 自动'),
@@ -119,6 +120,7 @@ def emit_sr_unified_conf() -> str:
         svc_group('Netflix', '默认代理'),
         svc_group('Spotify', '默认代理'),
         svc_group('游戏网络', '默认代理'),
+        'Dcard = select,Dcard · 节点,台湾 · 自动,新加坡 · 自动,香港 · 自动,日本 · 自动,美国 · 自动,智能最优,手动节点,DIRECT',
         svc_group('台湾服务', '台湾 · 自动'),
         '国内直连 = select,DIRECT,默认代理',
         '隐私拦截 = select,REJECT,DIRECT',
@@ -152,6 +154,7 @@ def emit_sr_unified_conf() -> str:
         f'RULE-SET,{bm7_base}PlayStation/PlayStation.list,游戏网络',
         f'RULE-SET,{bm7_base}Nintendo/Nintendo.list,游戏网络',
         f'RULE-SET,{bm7_base}Xbox/Xbox.list,游戏网络',
+        f'RULE-SET,{custom_base}dcard.list,Dcard',
         f'RULE-SET,{custom_base}taiwan.list,台湾服务',
         f'RULE-SET,{custom_base}proxy.list,默认代理',
         f'RULE-SET,{bm7_base}GitHub/GitHub.list,默认代理',

@@ -1,0 +1,5 @@
+# Dcard 专属规则（路由目标：Dcard）
+DOMAIN-SUFFIX,dcard.tw
+DOMAIN-SUFFIX,dcard.cc
+DOMAIN-SUFFIX,dcard.io
+DOMAIN-SUFFIX,dcard.link

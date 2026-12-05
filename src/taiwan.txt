@@ -1,8 +1,4 @@
 # 台湾网站与流媒体规则（路由目标：台湾服务）
-DOMAIN-SUFFIX,dcard.tw
-DOMAIN-SUFFIX,dcard.cc
-DOMAIN-SUFFIX,dcard.io
-DOMAIN-SUFFIX,dcard.link
 DOMAIN-SUFFIX,gamer.com.tw
 DOMAIN-SUFFIX,bahamut.com.tw
 DOMAIN-SUFFIX,ptt.cc

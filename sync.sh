@@ -49,7 +49,7 @@ if [ -f "$KEY" ] && ping -c 1 -W 1000 192.168.0.1 >/dev/null 2>&1; then
   ssh -i "$KEY" -o IdentitiesOnly=yes -o LogLevel=ERROR -o StrictHostKeyChecking=no -p 2222 root@192.168.0.1 '
     SOCK=/data/local/tmp/openui-clash/home/mihomo.sock
     if [ -S "$SOCK" ]; then
-      for p in custom-direct custom-reject custom-ai-gemini taiwan custom-proxy; do
+      for p in custom-direct custom-reject custom-ai-gemini dcard taiwan custom-proxy; do
         curl -sS --unix-socket "$SOCK" -X PUT "http://localhost/providers/rules/$p" >/dev/null || true
       done
       echo "已通知 U60 Pro Mihomo 热刷新 5 个 rule-providers。"

@@ -1,0 +1,2 @@
+# 自定义代理补充规则（路由目标：默认代理）
+DOMAIN-SUFFIX,raw.githubusercontent.com

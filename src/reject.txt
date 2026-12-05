@@ -1,0 +1,11 @@
+# 隐私与遥测拦截规则（路由目标：隐私拦截）
+DOMAIN-SUFFIX,measurement.googleapis.com
+DOMAIN-SUFFIX,crashlyticsreports-pa.googleapis.com
+DOMAIN-SUFFIX,analytics.google.com
+DOMAIN-SUFFIX,statsig.com
+DOMAIN-SUFFIX,sentry.io
+DOMAIN-SUFFIX,appsflyer.com
+DOMAIN-SUFFIX,adjust.com
+DOMAIN-SUFFIX,umeng.com
+DOMAIN-SUFFIX,bugly.qq.com
+DOMAIN-SUFFIX,talkingdata.com

@@ -22,6 +22,11 @@ U60_WORK="/Users/pengyanxi/Documents/Codex/2026-12-01/w"
 ICLOUD_DIR="$HOME/Library/Mobile Documents/iCloud~com~liguangming~Shadowrocket/Documents"
 
 echo ">>> 3/4 更新本地 Shadowrocket 配置与 iCloud..."
+if [ -d "$HOME/Library/Mobile Documents/iCloud~com~liguangming~Shadowrocket" ]; then
+  mkdir -p "$ICLOUD_DIR"
+  cp "$ROOT/shadowrocket/unified.conf" "$ICLOUD_DIR/unified.conf"
+  echo "已同步 shadowrocket/unified.conf 至 iCloud Shadowrocket 目录。"
+fi
 if [ -f "$U60_WORK/work/optimize_profile.py" ] && [ -s /tmp/sub.yaml ]; then
   python3 "$U60_WORK/work/optimize_profile.py" /tmp/sub.optimized.yaml >/dev/null
   cp /tmp/sub.optimized.yaml "$U60_WORK/outputs/clash-profile-optimized.yaml"
@@ -31,11 +36,10 @@ if [ -f "$U60_WORK/work/optimize_profile.py" ] && [ -s /tmp/sub.yaml ]; then
   if [ -d "$HOME/Library/Mobile Documents/iCloud~com~liguangming~Shadowrocket" ]; then
     mkdir -p "$ICLOUD_DIR"
     cp "$U60_WORK/outputs/shadowrocket-optimized.conf" "$ICLOUD_DIR/shadowrocket-optimized.conf"
-    cp "$U60_WORK/outputs/shadowrocket-optimized.conf" "$ICLOUD_DIR/unified.conf"
-    echo "已更新 iCloud Shadowrocket 配置 (shadowrocket-optimized.conf + unified.conf)。"
+    echo "已同步 shadowrocket-optimized.conf 至 iCloud Shadowrocket 目录。"
   fi
 else
-  echo "提示：未检测到 /tmp/sub.yaml 或 U60 转换脚本，跳过 Shadowrocket 配置重生成（如仅修改 rule-set 条目，Shadowrocket 客户端直接更新外部规则即可）。"
+  echo "提示：未检测到 /tmp/sub.yaml 或 U60 转换脚本，跳过 shadowrocket-optimized.conf 重生成。"
 fi
 
 echo ">>> 4/4 检查 U60 Pro 是否在线并触发 rule-providers 热刷新..."

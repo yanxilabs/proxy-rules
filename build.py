@@ -72,6 +72,119 @@ def emit_sr_list(name: str, rules: list[str]) -> str:
     return '\n'.join(lines)
 
 
+def emit_sr_unified_conf() -> str:
+    test_url = 'http://www.gstatic.com/generate_204'
+    info_excl = r'^(?!.*(套餐|到期|重置|订阅|剩余|流量|官网|过期)).*$'
+    custom_base = 'https://raw.githubusercontent.com/yanxilabs/proxy-rules/main/shadowrocket/'
+    bm7_base = 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/'
+
+    general = [
+        'bypass-system = true',
+        'skip-proxy = 192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,100.64.0.0/10,localhost,*.local,captive.apple.com',
+        'tun-excluded-routes = 10.0.0.0/8,100.64.0.0/10,127.0.0.0/8,169.254.0.0/16,172.16.0.0/12,192.0.0.0/24,192.0.2.0/24,192.88.99.0/24,192.168.0.0/16,198.51.100.0/24,203.0.113.0/24,224.0.0.0/4,255.255.255.255/32',
+        'dns-server = https://doh.pub/dns-query,https://dns.alidns.com/dns-query,223.5.5.5,119.29.29.29',
+        'fallback-dns-server = system',
+        'ipv6 = false',
+        'prefer-ipv6 = false',
+        'dns-direct-fallback-proxy = true',
+        'private-ip-answer = true',
+        'icmp-auto-reply = true',
+        'udp-policy-not-supported-behaviour = REJECT',
+    ]
+
+    def svc_group(name: str, default: str) -> str:
+        members = []
+        for m in [default, '新加坡 · 自动', '香港 · 自动', '日本 · 自动', '美国 · 自动', '台湾 · 自动', '智能最优', '手动节点', 'DIRECT']:
+            if m not in members:
+                members.append(m)
+        return f"{name} = select,{','.join(members)}"
+
+    proxy_groups = [
+        f'手动节点 = select,policy-regex-filter={info_excl}',
+        f'新加坡 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=新加坡|狮城|SG',
+        f'新加坡 · 容灾 = fallback,url={test_url},interval=180,timeout=5,policy-regex-filter=新加坡|狮城|SG',
+        f'香港 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=香港|HK',
+        f'日本 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=日本|JP',
+        f'美国 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=美国|US',
+        f'台湾 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=台湾|TW',
+        f'韩国 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=韩国|KR',
+        f'智能最优 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter={info_excl}',
+        '默认代理 = select,新加坡 · 自动,新加坡 · 容灾,香港 · 自动,日本 · 自动,美国 · 自动,台湾 · 自动,韩国 · 自动,智能最优,手动节点,DIRECT',
+        svc_group('Gemini', '新加坡 · 自动'),
+        svc_group('OpenAI', '新加坡 · 自动'),
+        svc_group('Claude', '新加坡 · 自动'),
+        svc_group('YouTube', '默认代理'),
+        svc_group('TikTok', '默认代理'),
+        svc_group('Telegram', '默认代理'),
+        svc_group('Netflix', '默认代理'),
+        svc_group('Spotify', '默认代理'),
+        svc_group('游戏网络', '默认代理'),
+        svc_group('台湾服务', '台湾 · 自动'),
+        '国内直连 = select,DIRECT,默认代理',
+        '隐私拦截 = select,REJECT,DIRECT',
+        '兜底分流 = select,默认代理,国内直连,DIRECT',
+    ]
+
+    rules = [
+        'IP-CIDR,127.0.0.0/8,DIRECT,no-resolve',
+        'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve',
+        'IP-CIDR,172.16.0.0/12,DIRECT,no-resolve',
+        'IP-CIDR,192.168.0.0/16,DIRECT,no-resolve',
+        'IP-CIDR,169.254.0.0/16,DIRECT,no-resolve',
+        'IP-CIDR,100.64.0.0/10,DIRECT,no-resolve',
+        'IP-CIDR6,::1/128,DIRECT,no-resolve',
+        'IP-CIDR6,fc00::/7,DIRECT,no-resolve',
+        'IP-CIDR6,fe80::/10,DIRECT,no-resolve',
+        'DOMAIN,192.168.0.1,DIRECT',
+        f'RULE-SET,{custom_base}direct.list,国内直连',
+        f'RULE-SET,{custom_base}reject.list,隐私拦截',
+        f'RULE-SET,{bm7_base}Advertising/Advertising.list,隐私拦截',
+        f'RULE-SET,{custom_base}ai-gemini.list,Gemini',
+        f'RULE-SET,{bm7_base}OpenAI/OpenAI.list,OpenAI',
+        f'RULE-SET,{bm7_base}Claude/Claude.list,Claude',
+        f'RULE-SET,{bm7_base}YouTube/YouTube.list,YouTube',
+        f'RULE-SET,{bm7_base}TikTok/TikTok.list,TikTok',
+        f'RULE-SET,{bm7_base}Telegram/Telegram.list,Telegram',
+        f'RULE-SET,{bm7_base}Netflix/Netflix.list,Netflix',
+        f'RULE-SET,{bm7_base}Spotify/Spotify.list,Spotify',
+        f'RULE-SET,{bm7_base}Steam/Steam.list,游戏网络',
+        f'RULE-SET,{bm7_base}Epic/Epic.list,游戏网络',
+        f'RULE-SET,{bm7_base}PlayStation/PlayStation.list,游戏网络',
+        f'RULE-SET,{bm7_base}Nintendo/Nintendo.list,游戏网络',
+        f'RULE-SET,{bm7_base}Xbox/Xbox.list,游戏网络',
+        f'RULE-SET,{custom_base}taiwan.list,台湾服务',
+        f'RULE-SET,{custom_base}proxy.list,默认代理',
+        f'RULE-SET,{bm7_base}GitHub/GitHub.list,默认代理',
+        f'RULE-SET,{bm7_base}Google/Google.list,默认代理',
+        f'RULE-SET,{bm7_base}AppleProxy/AppleProxy.list,默认代理',
+        f'RULE-SET,{bm7_base}Apple/Apple.list,国内直连',
+        f'RULE-SET,{bm7_base}Microsoft/Microsoft.list,国内直连',
+        f'RULE-SET,{bm7_base}OneDrive/OneDrive.list,国内直连',
+        f'RULE-SET,{bm7_base}China/China.list,国内直连',
+        'GEOIP,CN,国内直连',
+        'FINAL,兜底分流',
+    ]
+
+    sections = [
+        '# Auto-generated by build.py. Zero credentials, rules only.',
+        '# Remote RULE-SET backed by yanxilabs/proxy-rules & blackmatrix7/ios_rule_script.',
+        '',
+        '[General]',
+        *general,
+        '',
+        '[Proxy Group]',
+        *proxy_groups,
+        '',
+        '[Rule]',
+        *rules,
+        '',
+        '[Host]',
+        'localhost = 127.0.0.1',
+        '',
+    ]
+    return '\n'.join(sections)
+
+
 def scan_secrets() -> None:
     hits: list[str] = []
     kw_tok = 'tok' + 'en='
@@ -106,6 +219,9 @@ def main() -> int:
         (CLASH_DIR / f'{name}.yaml').write_text(emit_clash_yaml(name, rules), encoding='utf-8')
         (SR_DIR / f'{name}.list').write_text(emit_sr_list(name, rules), encoding='utf-8')
         summary.append(f'{name}:{len(rules)}')
+
+    (SR_DIR / 'unified.conf').write_text(emit_sr_unified_conf(), encoding='utf-8')
+    summary.append('unified.conf')
 
     scan_secrets()
     print('[build.py] 生成成功且通过零敏感信息扫描 ->', ', '.join(summary))

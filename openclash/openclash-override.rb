@@ -253,7 +253,7 @@ append_rules = [
 data['proxies'] = proxies
 data['proxy-groups'] = groups
 data['etag-support'] = true
-data['rule-providers'] = rule_providers
+upstream_providers = data['rule-providers'].is_a?(Hash) ? data['rule-providers'] : {}
 data['rules'] = prepend_rules + service_rules + upstream_rules + append_rules
 data['unified-delay'] = true
 data['tcp-concurrent'] = true
@@ -301,5 +301,21 @@ data['sniffer'] = {
   'skip-domain' => ['Mijia Cloud', '+.push.apple.com', '+.oray.com', '+.sunlogin.net', '+.ts.net']
 }
 
+# 只丢弃不再被引用的上游 rule-providers（订阅或 OpenClash 自定义规则合并进来的）。
+# 仍被 rules 里的 RULE-SET、或 dns.fake-ip-filter / nameserver-policy 里的 rule-set: 引用的
+# 必须保留，否则引用悬空，Mihomo 会直接拒绝加载整份配置（Core Start Failed）。
+referenced_providers = []
+Array(data['rules']).each do |r|
+  parts = r.to_s.split(',')
+  referenced_providers << parts[1].to_s.strip if parts.length >= 3 && parts[0].to_s.strip.upcase == 'RULE-SET'
+end
+policy_keys = dns['nameserver-policy'].is_a?(Hash) ? dns['nameserver-policy'].keys : []
+[Array(dns['fake-ip-filter']), policy_keys].each do |list|
+  list.each { |s| referenced_providers << Regexp.last_match(1) if s.to_s.match(/\Arule-set:(.+)\z/i) }
+end
+kept_providers = upstream_providers.select { |name, _| referenced_providers.include?(name) }
+data['rule-providers'] = kept_providers.merge(rule_providers)
+
 File.write(config_path, YAML.dump(data))
-puts "[openclash-override] ok: proxies=#{proxies.size}, groups=#{groups.size}, rules=#{data['rules'].size}"
+puts "[openclash-override] ok: proxies=#{proxies.size}, groups=#{groups.size}, rules=#{data['rules'].size}, " \
+     "providers=#{data['rule-providers'].size} (kept upstream: #{kept_providers.keys.join(', ')})"

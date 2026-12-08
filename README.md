@@ -1,6 +1,6 @@
 # proxy-rules
 
-四端统一代理规则仓库（U60 Pro、办公室 OpenClash、Mac Shadowrocket、iPhone Shadowrocket）。
+多端统一代理规则仓库（U60 Pro、办公室 OpenClash、第五端 OpenClash、Mac Shadowrocket、iPhone Shadowrocket）。
 
 安全原则：本仓库仅存放纯规则与客户端配置模板，严禁包含任何订阅链接、token、密码、节点 IP 或私钥。
 

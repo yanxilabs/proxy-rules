@@ -94,30 +94,31 @@ def emit_sr_unified_conf() -> str:
 
     def svc_group(name: str, default: str) -> str:
         members = []
-        for m in [default, '新加坡 · 自动', '香港 · 自动', '日本 · 自动', '美国 · 自动', '台湾 · 自动', '智能最优', '手动节点', 'DIRECT']:
+        for m in [default, 'AI · 自动', '香港 · 自动', '新加坡 · 自动', '日本 · 自动', '美国 · 自动', '台湾 · 自动', '智能最优', '手动节点', 'DIRECT']:
             if m not in members:
                 members.append(m)
         return f"{name} = select,{','.join(members)}"
 
     proxy_groups = [
         f'手动节点 = select,policy-regex-filter={info_excl}',
+        f'AI · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=新加坡|狮城|SG|日本|JP|美国|US',
+        f'香港 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=香港|HK',
         f'新加坡 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=新加坡|狮城|SG',
         f'新加坡 · 容灾 = fallback,url={test_url},interval=180,timeout=5,policy-regex-filter=新加坡|狮城|SG',
-        f'香港 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=香港|HK',
         f'日本 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=日本|JP',
         f'美国 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=美国|US',
         f'台湾 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=台湾|TW',
         f'韩国 · 自动 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter=韩国|KR',
         f'智能最优 = url-test,url={test_url},interval=300,tolerance=50,timeout=5,policy-regex-filter={info_excl}',
         f'Dcard · 节点 = fallback,url={test_url},interval=180,timeout=5,policy-regex-filter=马来西亚|菲律宾|泰国|MY|PH|TH',
-        '默认代理 = select,新加坡 · 自动,新加坡 · 容灾,香港 · 自动,日本 · 自动,美国 · 自动,台湾 · 自动,韩国 · 自动,智能最优,手动节点,DIRECT',
-        svc_group('Gemini', '新加坡 · 自动'),
-        svc_group('OpenAI', '新加坡 · 自动'),
-        svc_group('Claude', '新加坡 · 自动'),
+        '默认代理 = select,香港 · 自动,新加坡 · 自动,新加坡 · 容灾,日本 · 自动,美国 · 自动,台湾 · 自动,韩国 · 自动,AI · 自动,智能最优,手动节点,DIRECT',
+        svc_group('Gemini', 'AI · 自动'),
+        svc_group('OpenAI', 'AI · 自动'),
+        svc_group('Claude', 'AI · 自动'),
         svc_group('YouTube', '默认代理'),
-        svc_group('TikTok', '默认代理'),
+        svc_group('TikTok', 'AI · 自动'),
         svc_group('Telegram', '默认代理'),
-        svc_group('Netflix', '默认代理'),
+        svc_group('流媒体', 'AI · 自动'),
         svc_group('Spotify', '默认代理'),
         svc_group('游戏网络', '默认代理'),
         'Dcard = select,Dcard · 节点,台湾 · 自动,新加坡 · 自动,香港 · 自动,日本 · 自动,美国 · 自动,智能最优,手动节点,DIRECT',
@@ -147,7 +148,8 @@ def emit_sr_unified_conf() -> str:
         f'RULE-SET,{bm7_base}YouTube/YouTube.list,YouTube',
         f'RULE-SET,{bm7_base}TikTok/TikTok.list,TikTok',
         f'RULE-SET,{bm7_base}Telegram/Telegram.list,Telegram',
-        f'RULE-SET,{bm7_base}Netflix/Netflix.list,Netflix',
+        f'RULE-SET,{bm7_base}Netflix/Netflix.list,流媒体',
+        f'RULE-SET,{bm7_base}Disney/Disney.list,流媒体',
         f'RULE-SET,{bm7_base}Spotify/Spotify.list,Spotify',
         f'RULE-SET,{bm7_base}Steam/Steam.list,游戏网络',
         f'RULE-SET,{bm7_base}Epic/Epic.list,游戏网络',

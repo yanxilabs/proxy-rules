@@ -1,6 +1,7 @@
 #!/usr/bin/env ruby
-# OpenClash 覆写脚本（配合 yanxilabs/proxy-rules 实现四端规则同步）
-# 用法：ruby openclash-override.rb <config.yaml>
+# encoding: utf-8
+# OpenClash 覆写脚本（配合 yanxilabs/proxy-rules 实现多端规则同步）
+# 用法：ruby -E UTF-8 openclash-override.rb <config.yaml>
 
 require 'yaml'
 
@@ -21,8 +22,8 @@ TEST_URL = 'http://www.gstatic.com/generate_204'
 INFO_RE = /套餐|到期|重置|订阅|剩余|流量|官网|过期|距离|流量重置/
 
 REGIONS = [
-  ['新加坡 · 自动', '新加坡|狮城|SG|Singapore'],
   ['香港 · 自动', '香港|HK|Hong\\s*Kong'],
+  ['新加坡 · 自动', '新加坡|狮城|SG|Singapore'],
   ['日本 · 自动', '日本|JP|Japan'],
   ['美国 · 自动', '美国|US|United\\s*States|America'],
   ['台湾 · 自动', '台湾|TW|Taiwan'],
@@ -37,8 +38,8 @@ REMAP = {
   'ChatGPT' => 'OpenAI', 'OpenAI' => 'OpenAI', 'GPT' => 'OpenAI',
   'Claude' => 'Claude', 'Gemini' => 'Gemini', 'Google' => '默认代理',
   'YouTube' => 'YouTube', 'TikTok' => 'TikTok', 'Telegram' => 'Telegram',
-  'Netflix' => 'Netflix', 'NETFLIX' => 'Netflix', 'Spotify' => 'Spotify',
-  '国外媒体' => 'Netflix', '国际媒体' => 'Netflix',
+  'Netflix' => '流媒体', 'NETFLIX' => '流媒体', 'Disney' => '流媒体', 'Disney+' => '流媒体',
+  '国外媒体' => '流媒体', '国际媒体' => '流媒体', '流媒体' => '流媒体', 'Spotify' => 'Spotify',
   '游戏平台' => '游戏网络', 'Steam' => '游戏网络',
   '苹果服务' => '国内直连', '微软服务' => '国内直连',
   '台湾节点' => '台湾服务', '台湾' => '台湾服务', 'TW' => '台湾服务'
@@ -57,7 +58,14 @@ REGIONS.each do |gname, pat|
   region_lists[gname] = matched unless matched.empty?
 end
 
-auto_groups = region_lists.keys + ['智能最优']
+ai_re = /新加坡|狮城|SG|Singapore|日本|JP|Japan|美国|US|United\s*States|America/i
+ai_nodes = names.select { |n| n.match?(ai_re) }
+if ai_nodes.empty?
+  non_hk = names.reject { |n| n.match?(/香港|HK|Hong\s*Kong|俄罗斯|RU|Russia|中国|国内|回国/i) }
+  ai_nodes = non_hk.empty? ? names : non_hk
+end
+
+auto_groups = ['AI · 自动'] + region_lists.keys + ['智能最优']
 
 make_service_group = lambda do |gname, default_target|
   members = ([default_target] + auto_groups + names + ['DIRECT']).uniq
@@ -66,17 +74,25 @@ end
 
 groups = []
 default_members = []
+default_members << '香港 · 自动' if region_lists.key?('香港 · 自动')
 if region_lists.key?('新加坡 · 自动')
   default_members << '新加坡 · 自动'
   default_members << '新加坡 · 容灾'
 end
-%w[香港 · 自动 日本 · 自动 美国 · 自动 台湾 · 自动 韩国 · 自动].each do |g|
+['日本 · 自动', '美国 · 自动', '台湾 · 自动', '韩国 · 自动'].each do |g|
   default_members << g if region_lists.key?(g)
 end
+default_members << 'AI · 自动'
 default_members << '智能最优'
 default_members.concat(names)
 default_members << 'DIRECT'
 groups << { 'name' => '默认代理', 'type' => 'select', 'proxies' => default_members.uniq }
+
+groups << {
+  'name' => 'AI · 自动', 'type' => 'url-test',
+  'url' => TEST_URL, 'interval' => 300, 'tolerance' => 50, 'lazy' => true,
+  'proxies' => ai_nodes
+}
 
 if region_lists.key?('新加坡 · 自动')
   sg_nodes = region_lists['新加坡 · 自动']
@@ -107,9 +123,8 @@ groups << {
   'proxies' => names
 }
 
-ai_def = region_lists.key?('新加坡 · 自动') ? '新加坡 · 自动' : '默认代理'
-%w[Gemini OpenAI Claude].each { |g| groups << make_service_group.call(g, ai_def) }
-%w[YouTube TikTok Telegram Netflix Spotify 游戏网络].each { |g| groups << make_service_group.call(g, '默认代理') }
+%w[Gemini OpenAI Claude TikTok 流媒体].each { |g| groups << make_service_group.call(g, 'AI · 自动') }
+%w[YouTube Telegram Spotify 游戏网络].each { |g| groups << make_service_group.call(g, '默认代理') }
 
 my_nodes = names.select { |n| n.match?(/马来西亚|MY/i) }
 ph_nodes = names.select { |n| n.match?(/菲律宾|PH/i) }
@@ -170,11 +185,23 @@ prepend_rules = [
 service_rules = [
   'RULE-SET,custom-ai-gemini,Gemini',
   'GEOSITE,openai,OpenAI',
+  'DOMAIN-SUFFIX,openai.com,OpenAI',
+  'DOMAIN-SUFFIX,chatgpt.com,OpenAI',
+  'DOMAIN-SUFFIX,oaistatic.com,OpenAI',
+  'DOMAIN-SUFFIX,oaiusercontent.com,OpenAI',
+  'DOMAIN-SUFFIX,sora.com,OpenAI',
+  'DOMAIN-SUFFIX,ai.com,OpenAI',
   'GEOSITE,anthropic,Claude',
+  'DOMAIN-SUFFIX,anthropic.com,Claude',
+  'DOMAIN-SUFFIX,claude.ai,Claude',
+  'DOMAIN-SUFFIX,claude.com,Claude',
+  'DOMAIN-SUFFIX,clau.de,Claude',
+  'DOMAIN-SUFFIX,claudeusercontent.com,Claude',
   'GEOSITE,youtube,YouTube',
   'GEOSITE,tiktok,TikTok',
   'GEOSITE,telegram,Telegram',
-  'GEOSITE,netflix,Netflix',
+  'GEOSITE,netflix,流媒体',
+  'GEOSITE,disney,流媒体',
   'GEOSITE,spotify,Spotify',
   'GEOSITE,steam,游戏网络',
   'GEOSITE,epicgames,游戏网络',
@@ -231,6 +258,48 @@ data['rules'] = prepend_rules + service_rules + upstream_rules + append_rules
 data['unified-delay'] = true
 data['tcp-concurrent'] = true
 data['geodata-mode'] = true
+
+# DNS 与 Sniffer 加固（兼容 Tailscale、既有银行 Fake-IP 过滤并防止 DoH 死锁）
+data['dns'] ||= {}
+dns = data['dns']
+dns['enable'] = true
+dns['respect-rules'] = true
+dns['default-nameserver'] = ['223.5.5.5', '119.29.29.29']
+dns['proxy-server-nameserver'] = ['https://doh.pub/dns-query', 'https://dns.alidns.com/dns-query', '223.5.5.5']
+dns['nameserver'] = ['https://doh.pub/dns-query', 'https://dns.alidns.com/dns-query', '223.5.5.5', '119.29.29.29']
+dns['fallback'] = ['https://dns.cloudflare.com/dns-query#默认代理', 'https://dns.google/dns-query#默认代理']
+dns['fallback-filter'] = {
+  'geoip' => true,
+  'geoip-code' => 'CN',
+  'ipcidr' => ['240.0.0.0/4', '0.0.0.0/32']
+}
+dns['nameserver-policy'] ||= {}
+dns['nameserver-policy']['+.ts.net'] = ['100.100.100.100#DIRECT']
+dns['nameserver-policy']['+.tailscale.com'] = ['223.5.5.5', '119.29.29.29']
+dns['nameserver-policy']['+.tailscale.io'] = ['223.5.5.5', '119.29.29.29']
+dns['nameserver-policy']['geosite:cn,private,apple-cn'] = ['https://doh.pub/dns-query', 'https://dns.alidns.com/dns-query']
+dns['nameserver-policy']['+.apple.com'] = ['https://doh.pub/dns-query', 'https://dns.alidns.com/dns-query']
+dns['nameserver-policy']['+.icloud.com'] = ['https://doh.pub/dns-query', 'https://dns.alidns.com/dns-query']
+
+dns['fake-ip-filter'] ||= []
+[
+  '+.ts.net', '+.tailscale.com', '+.tailscale.io',
+  '+.lan', '+.local', 'captive.apple.com', '+.push.apple.com'
+].each do |d|
+  dns['fake-ip-filter'] << d unless dns['fake-ip-filter'].include?(d)
+end
+
+data['sniffer'] = {
+  'enable' => true,
+  'parse-pure-ip' => true,
+  'force-dns-mapping' => true,
+  'sniff' => {
+    'HTTP' => { 'ports' => [80, '8080-8880'], 'override-destination' => true },
+    'TLS' => { 'ports' => [443, 8443] },
+    'QUIC' => { 'ports' => [443, 8443] }
+  },
+  'skip-domain' => ['Mijia Cloud', '+.push.apple.com', '+.oray.com', '+.sunlogin.net', '+.ts.net']
+}
 
 File.write(config_path, YAML.dump(data))
 puts "[openclash-override] ok: proxies=#{proxies.size}, groups=#{groups.size}, rules=#{data['rules'].size}"

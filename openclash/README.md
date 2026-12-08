@@ -1,6 +1,6 @@
-# 办公室 OpenClash 一次性接入指南
+# OpenClash 一次性接入指南
 
-本目录提供与 U60 Pro、Mac/iPhone Shadowrocket 完全一致的四端同步方案，只需在办公室旁路由 OpenClash 导入一次，之后在 `proxy-rules` 仓库更新并推送规则时，旁路由会自动定时拉取最新规则。
+本目录提供与 U60 Pro、Mac/iPhone Shadowrocket 完全一致的多端同步方案，只需在 OpenClash 路由器导入一次，之后在 `proxy-rules` 仓库更新并推送规则时，路由器会自动定时拉取最新规则。
 
 ## 前提条件
 - OpenClash 内核为 **Mihomo（Clash.Meta）**。
@@ -16,10 +16,10 @@
    如果暂不能直连 `raw.githubusercontent.com`，先暂时切换现有节点或从本机 `scp` 复制过去。
 3. 在 LuCI 的 **开发者选项** 脚本框中，在 `ruby_edit` 之前或 `#!/bin/sh` 主体里加入下面一行（保留脚本首尾原有框架，`"$1"` 为 OpenClash 传入的配置路径）：
    ```sh
-   ruby /etc/openclash/custom/openclash-override.rb "$1" || exit 1
+   ruby -E UTF-8 /etc/openclash/custom/openclash-override.rb "$1" || exit 1
    ```
 4. 保存并应用配置，手动触发一次 **更新配置 / 启动 OpenClash**。
-5. 打开 OpenClash 控制面板（Yacd / MetaCubeXD），确认出现 **`台湾服务`** 策略组（默认选中 `台湾 · 自动`），且 `Rules -> Providers` 中已加载 `custom-direct`、`custom-reject`、`custom-ai-gemini`、`taiwan`、`custom-proxy`。
+5. 打开 OpenClash 控制面板（Yacd / MetaCubeXD），确认出现 **`默认代理`**（默认 `香港 · 自动`）、**`AI · 自动`**（新/日/美自动测速）、**`流媒体`**、**`Gemini`**、**`OpenAI`**、**`Claude`**、**`Dcard`**、**`台湾服务`** 策略组，且 `Rules -> Providers` 中已加载 6 个远端规则集：`custom-direct`、`custom-reject`、`custom-ai-gemini`、`dcard`、`taiwan`、`custom-proxy`。
 
 ## 后续同步机制
 - 上述 5 个 `rule-providers` 已配置 `interval: 3600`（每小时自动检查一次更新），且启用了 `etag-support: true`。
